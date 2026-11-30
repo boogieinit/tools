@@ -6,7 +6,7 @@ List regular files created or modified within a given number of hours. The scrip
 
 ## Requirements
 
-Raspberry Pi OS and other Linux distributions with Bash, GNU coreutils (`date` and `stat`), and GNU find. Creation mode needs a filesystem that reports file birth timestamps. It skips files without one. Modification mode uses the file's last content modification timestamp.
+macOS or Linux (including Raspberry Pi OS) with Bash, `date`, `find`, and either the macOS version of `stat` or GNU `stat`. The built-in macOS tools work without Homebrew. Creation mode skips files whose filesystem does not report a birth timestamp. Modification mode uses the file's last content modification timestamp.
 
 ## Usage
 
