@@ -299,10 +299,14 @@ fi
 echo
 echo "[2/4] Copying public key to ${REMOTE_USER}@${HOST} (enter the remote password when prompted)..."
 if command -v ssh-copy-id >/dev/null 2>&1; then
-  ssh-copy-id -i "${KEY}.pub" -p "$PORT" "${REMOTE_USER}@${HOST}"
+  # Limit bootstrap authentication to the selected identity, not every agent key.
+  ssh-copy-id -i "${KEY}.pub" -p "$PORT" \
+    -o IdentitiesOnly=yes -o IdentityAgent=none -o "IdentityFile=\"${KEY}\"" \
+    "${REMOTE_USER}@${HOST}"
 else
   # Fallback if ssh-copy-id isn't available
-  ssh -p "$PORT" "${REMOTE_USER}@${HOST}" \
+  ssh -p "$PORT" -o IdentitiesOnly=yes -o IdentityAgent=none -i "$KEY" \
+    "${REMOTE_USER}@${HOST}" \
     'umask 077; mkdir -p ~/.ssh; touch ~/.ssh/authorized_keys; cat >> ~/.ssh/authorized_keys' \
     < "${KEY}.pub"
 fi
@@ -361,6 +365,7 @@ if [[ -n "$ALIAS" ]]; then
       else
         echo "    IdentityFile ${KEY}"
       fi
+      echo "    IdentitiesOnly yes"
       echo "    AddKeysToAgent yes"
       # UseKeychain only exists in macOS's ssh; other systems reject it as a bad option
       if [[ "$(uname -s)" == "Darwin" ]]; then
@@ -404,7 +409,7 @@ fi
 # 4. Verify passwordless login works
 echo
 echo "[4/4] Testing passwordless login..."
-if ssh -o BatchMode=yes -o PasswordAuthentication=no -i "$KEY" -p "$PORT" \
+if ssh -o BatchMode=yes -o PasswordAuthentication=no -o IdentitiesOnly=yes -i "$KEY" -p "$PORT" \
      "${REMOTE_USER}@${HOST}" 'echo "Login OK as $(whoami) on $(hostname)"'; then
   echo
   case "$CONFIG_RESULT" in
@@ -413,13 +418,11 @@ if ssh -o BatchMode=yes -o PasswordAuthentication=no -i "$KEY" -p "$PORT" \
       ;;
     *)
       # No usable alias, so spell out everything ssh needs
-      CONNECT="ssh ${REMOTE_USER}@${HOST}"
+      CONNECT="ssh -o IdentitiesOnly=yes ${REMOTE_USER}@${HOST}"
       [[ "$PORT" == 22 ]] || CONNECT+=" -p ${PORT}"
-      # ssh tries these key names on its own; any other key has to be named with -i
-      case "$KEY" in
-        "$HOME/.ssh/id_ed25519"|"$HOME/.ssh/id_ecdsa"|"$HOME/.ssh/id_rsa") ;;
-        *) CONNECT+=" -i ${KEY}" ;;
-      esac
+      # Always name the selected identity, including keys with default filenames.
+      printf -v KEY_ARG '%q' "$KEY"
+      CONNECT+=" -i ${KEY_ARG}"
       echo "Done. Connect with:  ${CONNECT}"
       ;;
   esac

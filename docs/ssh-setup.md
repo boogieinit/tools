@@ -57,6 +57,7 @@ Host homelab
     User bob
     Port 22
     IdentityFile /Users/you/.ssh/homelab
+    IdentitiesOnly yes
     AddKeysToAgent yes
     UseKeychain yes
 ```
@@ -70,5 +71,6 @@ Host homelab
 ## Notes
 
 - **It changes** the remote `authorized_keys` and your local `~/.ssh/config`.
+- **Too many authentication failures.** Key installation bypasses the agent and restricts authentication to the selected identity; verification and new host entries also use `IdentitiesOnly yes` to avoid offering unrelated agent keys. Existing host entries are not updated automatically; add `IdentitiesOnly yes` to them as needed.
 - **Re-running is safe.** The key is reused, and `ssh-copy-id` skips a key already installed (the built-in fallback would add it again).
 - **If the final test fails,** check that the server allows key login, `~/.ssh` is 700 and `authorized_keys` is 600 on the remote.
